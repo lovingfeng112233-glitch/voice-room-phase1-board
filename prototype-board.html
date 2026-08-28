@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Voice Room · Phase 1 Prototype Board</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1323; --panel:#13223a; --line:#293a55; --ink:#f5f8fc; --muted:#9dafc7; --brand:#18c3ca; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+    header { height:64px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 22px; background:rgba(19,34,58,.96); border-bottom:1px solid var(--line); box-shadow:0 8px 28px rgba(0,0,0,.22); position:relative; z-index:2; }
+    .title { min-width:0; }
+    h1 { margin:0; font-size:16px; line-height:1.2; }
+    .subtitle { margin-top:4px; color:var(--muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tools { display:flex; align-items:center; gap:8px; flex:none; }
+    button,a { height:34px; border:1px solid var(--line); border-radius:9px; background:#172943; color:var(--ink); padding:0 12px; font:600 12px inherit; text-decoration:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+    button:hover,a:hover { border-color:#3e5b7e; background:#1b3150; }
+    .primary { color:#062328; border-color:var(--brand); background:var(--brand); }
+    .primary:hover { background:#3dd5da; }
+    #zoomValue { min-width:54px; color:var(--muted); text-align:center; font-size:12px; }
+    #viewport { height:calc(100vh - 64px); overflow:auto; position:relative; cursor:grab; background:radial-gradient(circle at 50% 0,#172640 0,#0b1323 62%); }
+    #viewport.dragging { cursor:grabbing; user-select:none; }
+    #canvas { min-width:100%; min-height:100%; padding:30px; display:flex; align-items:flex-start; justify-content:center; }
+    #board { display:block; max-width:none; height:auto; border-radius:8px; box-shadow:0 20px 80px rgba(0,0,0,.42); background:#f3f6fb; }
+    .hint { position:fixed; left:18px; bottom:16px; padding:8px 11px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:rgba(19,34,58,.9); font-size:11px; pointer-events:none; }
+    @media (max-width:720px) { header { height:58px; padding:0 12px; } .subtitle,.desktop-only { display:none; } #viewport { height:calc(100vh - 58px); } #canvas { padding:14px; } button,a { padding:0 9px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title"><h1>Voice Room · Phase 1 Prototype Board</h1><div class="subtitle">注册登录、房间、Invite、Me · 完整产品原型与逻辑总览</div></div>
+    <div class="tools">
+      <button id="zoomOut" aria-label="缩小">−</button>
+      <span id="zoomValue">Fit</span>
+      <button id="zoomIn" aria-label="放大">＋</button>
+      <button id="fit" class="desktop-only">适合屏幕</button>
+      <button id="actual" class="desktop-only">100%</button>
+      <a href="prototype-board.png" class="primary" target="_blank" rel="noopener">打开原图</a>
+    </div>
+  </header>
+  <main id="viewport">
+    <div id="canvas"><img id="board" src="prototype-board.png" alt="Voice Room Phase 1 完整原型总览图" draggable="false" /></div>
+  </main>
+  <div class="hint">拖动画布浏览 · 使用 + / − 缩放</div>
+  <script>
+    const viewport=document.querySelector('#viewport');
+    const canvas=document.querySelector('#canvas');
+    const board=document.querySelector('#board');
+    const zoomValue=document.querySelector('#zoomValue');
+    let scale=1, dragging=false, startX=0, startY=0, startLeft=0, startTop=0;
+    function apply(){ board.style.width=`${Math.round(board.naturalWidth*scale)}px`; zoomValue.textContent=`${Math.round(scale*100)}%`; }
+    function fit(){ if(!board.naturalWidth)return; scale=Math.min((viewport.clientWidth-60)/board.naturalWidth,(viewport.clientHeight-60)/board.naturalHeight); apply(); viewport.scrollTo(0,0); zoomValue.textContent='Fit'; }
+    function zoom(delta){ const old=scale; scale=Math.max(.04,Math.min(1.5,scale+delta)); const cx=viewport.scrollLeft+viewport.clientWidth/2, cy=viewport.scrollTop+viewport.clientHeight/2; apply(); viewport.scrollLeft=cx*(scale/old)-viewport.clientWidth/2; viewport.scrollTop=cy*(scale/old)-viewport.clientHeight/2; }
+    board.addEventListener('load',fit);
+    document.querySelector('#zoomOut').onclick=()=>zoom(-Math.max(.02,scale*.2));
+    document.querySelector('#zoomIn').onclick=()=>zoom(Math.max(.02,scale*.2));
+    document.querySelector('#fit').onclick=fit;
+    document.querySelector('#actual').onclick=()=>{scale=1;apply();viewport.scrollTo(0,0);};
+    viewport.addEventListener('pointerdown',e=>{dragging=true;viewport.classList.add('dragging');startX=e.clientX;startY=e.clientY;startLeft=viewport.scrollLeft;startTop=viewport.scrollTop;viewport.setPointerCapture(e.pointerId);});
+    viewport.addEventListener('pointermove',e=>{if(!dragging)return;viewport.scrollLeft=startLeft-(e.clientX-startX);viewport.scrollTop=startTop-(e.clientY-startY);});
+    viewport.addEventListener('pointerup',()=>{dragging=false;viewport.classList.remove('dragging');});
+    viewport.addEventListener('pointercancel',()=>{dragging=false;viewport.classList.remove('dragging');});
+    window.addEventListener('resize',()=>{if(zoomValue.textContent==='Fit')fit();});
+  </script>
+</body>
+</html>
